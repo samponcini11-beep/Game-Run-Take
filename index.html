@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <!-- Questa riga serve per far vedere bene il gioco su mobile -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gioco Mobile Friendly</title>
+    <style>
+        body { 
+            background: #222; color: white; font-family: sans-serif; 
+            display: flex; flex-direction: column; align-items: center; 
+            margin: 0; overflow: hidden; touch-action: manipulation;
+        }
+        #campo {
+            width: 350px; height: 350px; border: 4px solid #fff;
+            background: #333; position: relative; margin-top: 10px;
+        }
+        #player { width: 35px; height: 35px; background: #ff4d4d; position: absolute; border-radius: 5px; }
+        #nemico { width: 35px; height: 35px; background: #4d94ff; position: absolute; border-radius: 5px; }
+        #moneta { width: 20px; height: 20px; background: gold; position: absolute; border-radius: 50%; }
+        
+        /* Controlli per Mobile */
+        #controlli { 
+            display: grid; grid-template-columns: repeat(3, 60px); 
+            gap: 10px; margin-top: 20px; 
+        }
+        .btn { 
+            width: 60px; height: 60px; background: #555; border: 2px solid #fff;
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; user-select: none;
+        }
+        .btn:active { background: #888; }
+        #btn-up { grid-column: 2; }
+        #btn-left { grid-column: 1; }
+        #btn-down { grid-column: 2; }
+        #btn-right { grid-column: 3; }
+    </style>
+</head>
+<body>
+
+    <div id="campo">
+        <div id="player" style="top:0; left:0;"></div>
+        <div id="nemico"></div>
+        <div id="moneta"></div>
+    </div>
+
+    <div id="info">Punti: <span id="punti">0</span> | Record: <span id="record">0</span></div>
+
+    <!-- Tasti visibili solo su schermo (o utili per il touch) -->
+    <div id="controlli">
+        <div class="btn" id="btn-up">▲</div>
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-down">▼</div>
+        <div class="btn" id="btn-right">▶</div>
+    </div>
+
+    <script>
+        const player = document.getElementById('player');
+        const nemico = document.getElementById('nemico');
+        const moneta = document.getElementById('moneta');
+        const pDisplay = document.getElementById('punti');
+        const rDisplay = document.getElementById('record');
+
+        let x = 0, y = 0, nX = 250, nY = 250, nVelX = 3, nVelY = 2, punti = 0;
+        let record = localStorage.getItem('mioRecord') || 0;
+        rDisplay.innerText = record;
+
+        function muovi(direzione) {
+            if (direzione === 'R' && x < 315) x += 25;
+            if (direzione === 'L' && x > 0) x -= 25;
+            if (direzione === 'D' && y < 315) y += 25;
+            if (direzione === 'U' && y > 0) y -= 25;
+            player.style.left = x + 'px';
+            player.style.top = y + 'px';
+        }
+
+        // Eventi Tastiera
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') muovi('R');
+            if (e.key === 'ArrowLeft') muovi('L');
+            if (e.key === 'ArrowDown') muovi('D');
+            if (e.key === 'ArrowUp') muovi('U');
+        });
+
+        // Eventi Touch per i Bottoni
+        document.getElementById('btn-up').ontouchstart = (e) => { e.preventDefault(); muovi('U'); };
+        document.getElementById('btn-down').ontouchstart = (e) => { e.preventDefault(); muovi('D'); };
+        document.getElementById('btn-left').ontouchstart = (e) => { e.preventDefault(); muovi('L'); };
+        document.getElementById('btn-right').ontouchstart = (e) => { e.preventDefault(); muovi('R'); };
+        // Anche per il mouse se lo provi da PC
+        document.getElementById('btn-up').onmousedown = () => muovi('U');
+        document.getElementById('btn-down').onmousedown = () => muovi('D');
+        document.getElementById('btn-left').onmousedown = () => muovi('L');
+        document.getElementById('btn-right').onmousedown = () => muovi('R');
+
+        function spostaMoneta() {
+            let mX = Math.floor(Math.random() * 320);
+            let mY = Math.floor(Math.random() * 320);
+            moneta.style.left = mX + 'px';
+            moneta.style.top = mY + 'px';
+            return {x: mX, y: mY};
+        }
+        let posMoneta = spostaMoneta();
+
+        setInterval(() => {
+            nX += nVelX; nY += nVelY;
+            if (nX >= 315 || nX <= 0) nVelX *= -1;
+            if (nY >= 315 || nY <= 0) nVelY *= -1;
+            nemico.style.left = nX + 'px';
+            nemico.style.top = nY + 'px';
+
+            // Collisione Nemico
+            if (Math.abs(x - nX) < 30 && Math.abs(y - nY) < 30) {
+                alert("Game Over!");
+                punti = 0; pDisplay.innerText = punti;
+                x = 0; y = 0; player.style.left = "0px"; player.style.top = "0px";
+            }
+
+            // Collisione Moneta
+            if (Math.abs(x - posMoneta.x) < 30 && Math.abs(y - posMoneta.y) < 30) {
+                punti++; pDisplay.innerText = punti;
+                if (punti > record) { record = punti; localStorage.setItem('mioRecord', record); rDisplay.innerText = record; }
+                posMoneta = spostaMoneta();
+            }
+        }, 20);
+    </script>
+</body>
+</html>	
